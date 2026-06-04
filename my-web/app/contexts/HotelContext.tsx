@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { getDBData, modifyDBData } from '../actions/db';
 import { DEFAULT_PUBLIC_ROOMS } from '@/lib/hotel-storage';
 import { pushAdminNotification } from '@/lib/hotel-storage';
@@ -121,8 +121,6 @@ const HotelContext = createContext<HotelContextType | undefined>(undefined);
 
 
 export function HotelProvider({ children }: { children: ReactNode }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  
   const [rooms, setRoomsState] = useState<Room[]>([]);
   const [guests, setGuestsState] = useState<Customer[]>([]);
   const [bookings, setBookingsState] = useState<Booking[]>([]);
@@ -131,7 +129,7 @@ export function HotelProvider({ children }: { children: ReactNode }) {
   const [employees, setEmployeesState] = useState<Employee[]>([]);
   const [transactions, setTransactionsState] = useState<Transaction[]>([]);
 
-  const fetchDB = () => {
+  const fetchDB = useCallback(function refreshDB() {
     getDBData().then(data => {
       // If server DB has no rooms, fallback to default public rooms so admin view isn't empty
       setRoomsState((data.rooms && data.rooms.length > 0) ? data.rooms : DEFAULT_PUBLIC_ROOMS);
@@ -165,14 +163,13 @@ export function HotelProvider({ children }: { children: ReactNode }) {
             modifyDBData('transactions', 'add', txn);
           });
           // refetch after write
-          setTimeout(() => fetchDB(), 300);
+          setTimeout(refreshDB, 300);
         }
       } catch (err) {
         // ignore backfill errors
       }
-      setIsLoaded(true);
     });
-  };
+  }, []);
 
   useEffect(() => {
     fetchDB();
@@ -192,7 +189,7 @@ export function HotelProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('forceDBReload', handleForceReload);
     };
-  }, []);
+  }, [fetchDB]);
 
   const execDB = (model: string, action: 'add'|'update'|'delete', data: any) => {
     modifyDBData(model, action, data).then(() => {

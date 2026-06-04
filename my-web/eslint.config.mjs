@@ -20,10 +20,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "my-web/**",
-    "test-mssql.js",
-    "scratch-test.ts",
-    "*.sql",
+    "docs/**",
+    "scripts/**",
+    "database/**",
   ]),
 ]);
 
